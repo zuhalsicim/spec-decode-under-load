@@ -12,7 +12,13 @@ from typing import Any
 
 import pytest
 
-from sdload.analyze import cell_name, crossover_report, format_paired_speedup, write_tables
+from sdload.analyze import (
+    _throughput_ahead_latency_behind,
+    cell_name,
+    crossover_report,
+    format_paired_speedup,
+    write_tables,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 A100 = ROOT / "results" / "a100"
@@ -113,6 +119,36 @@ def test_format_paired_speedup_never_rounds_strict_side_of_one_to_one() -> None:
     assert format_paired_speedup({"median": 1.001429, "low": 1.001328, "high": 1.001530}) == "1.001 (1.001 to 1.002)"
     assert format_paired_speedup({"median": 0.9636, "low": 0.9523, "high": 0.9753}) == "0.96 (0.95 to 0.98)"
     assert format_paired_speedup({"median": 1.0, "low": 0.99, "high": 1.01}) == "1.00 (0.99 to 1.01)"
+    assert format_paired_speedup({"median": 0.9999992, "low": 0.9999988, "high": 0.9999996}) == (
+        "0.9999992 (0.9999988 to 0.9999996)"
+    )
+    assert format_paired_speedup({"median": 1.0000008, "low": 1.0000004, "high": 1.0000012}) == (
+        "1.0000008 (1.0000004 to 1.0000012)"
+    )
+
+
+def test_throughput_ahead_note_excludes_slow_runs() -> None:
+    summary: dict[str, Any] = {
+        "rows": {
+            "slow": {
+                "config": "bf16-draft-k3",
+                "workload": "spider",
+                "concurrency": 128,
+                "paired_latency_speedup": {"median": 0.78, "low": 0.75, "high": 0.81},
+            }
+        },
+        "crossovers": [
+            {
+                "config": "bf16-draft-k3",
+                "workload": "spider",
+                "loads": [1, 128],
+                "speedups": [0.9, 0.8],
+                "stops_paying_at": None,
+                "label": "Qwen3-8B BF16, draft model, 3 draft tokens, Spider: never ahead",
+            }
+        ],
+    }
+    assert _throughput_ahead_latency_behind(summary) == []
 
 
 def test_a100_two_endpoint_crossover_and_tables_wording() -> None:

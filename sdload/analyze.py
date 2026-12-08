@@ -414,10 +414,10 @@ def format_paired_speedup(paired: dict[str, Any] | None) -> str:
     high = float(paired["high"])
     digits = 2
     if high < 1.0:
-        while digits < 6 and float(f"{high:.{digits}f}") >= 1.0:
+        while digits < 15 and float(f"{high:.{digits}f}") >= 1.0:
             digits += 1
     elif low > 1.0:
-        while digits < 6 and float(f"{low:.{digits}f}") <= 1.0:
+        while digits < 15 and float(f"{low:.{digits}f}") <= 1.0:
             digits += 1
     return f"{med:.{digits}f} ({low:.{digits}f} to {high:.{digits}f})"
 
@@ -439,7 +439,8 @@ def _throughput_ahead_latency_behind(summary: dict[str, Any]) -> list[tuple[str,
     by_key = {(r["config"], r["workload"], r["concurrency"]): r for r in summary["rows"].values()}
     divergent: list[tuple[str, str, int, str]] = []
     for c in summary["crossovers"]:
-        if c.get("stops_paying_at") is not None or not c["loads"]:
+        speedups = c.get("speedups") or []
+        if c.get("stops_paying_at") is not None or not c["loads"] or not speedups or float(speedups[-1]) <= 1.0:
             continue
         top_load = c["loads"][-1]
         row = by_key.get((c["config"], c["workload"], top_load))
