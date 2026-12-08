@@ -164,7 +164,9 @@ async def stream_completion(host: str, port: int, payload: dict[str, Any], timeo
 
     try:
         await asyncio.wait_for(run(), timeout)
-    except Exception as error:  # noqa: BLE001  the run goes on; the failed request is recorded
+    except (TimeoutError, OSError, asyncio.IncompleteReadError, HttpError, json.JSONDecodeError) as error:
+        # A failed request is recorded and the load continues. Anything else is a bug and propagates.
+        # TimeoutError is a subclass of OSError; it is named so a timeout is part of this list on purpose.
         record["error"] = f"{type(error).__name__}: {error}"
     record["latency"] = time.perf_counter() - start
     if record["completion_tokens"] is None and record["token_ids"] is not None:
@@ -229,7 +231,15 @@ async def run_load(
             if progress is not None:
                 progress(done, len(requests))
 
-    await asyncio.gather(*(worker() for _ in range(min(concurrency, len(requests)))))
+    tasks = [asyncio.create_task(worker()) for _ in range(min(concurrency, len(requests)))]
+    try:
+        await asyncio.gather(*tasks)
+    except BaseException:
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        raise
     wall = time.perf_counter() - run_start
     return [r for r in results if r is not None], wall
 
