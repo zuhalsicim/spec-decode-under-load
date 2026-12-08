@@ -1,6 +1,6 @@
 [project]
 name = "spec-decode-under-load"
-version = "0.1.0"
+version = "1.0.1"
 description = "When speculative decoding stops paying under concurrent vLLM load across n-gram, draft-model, and EAGLE-3 drafters."
 requires-python = ">=3.12"
 license = { text = "MIT" }
