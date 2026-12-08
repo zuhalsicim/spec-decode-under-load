@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from sdload.analyze import cell_name, crossover_report, write_tables
+from sdload.analyze import cell_name, crossover_report, format_paired_speedup, write_tables
 
 ROOT = Path(__file__).resolve().parent.parent
 A100 = ROOT / "results" / "a100"
@@ -102,3 +102,36 @@ def test_write_tables_reports_measured_loads_present_in_summary(tmp_path: Path) 
     text = (tmp_path / "tables.md").read_text(encoding="utf-8")
     assert "Measured loads are 1, 32 and 128." in text
     assert "Measured loads are 1, 8, 32 and 128." not in text
+
+
+def test_format_paired_speedup_never_rounds_strict_side_of_one_to_one() -> None:
+    assert format_paired_speedup(None) == "–"
+    assert (
+        format_paired_speedup({"median": 0.9959198904127671, "low": 0.991503502764091, "high": 0.999702749532909})
+        == "0.9959 (0.9915 to 0.9997)"
+    )
+    assert format_paired_speedup({"median": 1.001429, "low": 1.001328, "high": 1.001530}) == "1.001 (1.001 to 1.002)"
+    assert format_paired_speedup({"median": 0.9636, "low": 0.9523, "high": 0.9753}) == "0.96 (0.95 to 0.98)"
+    assert format_paired_speedup({"median": 1.0, "low": 0.99, "high": 1.01}) == "1.00 (0.99 to 1.01)"
+
+
+def test_a100_two_endpoint_crossover_and_tables_wording() -> None:
+    report = crossover_report(A100)
+    by_cell = {(row["config"], row["workload"]): row for row in report}
+
+    k5_mt = by_cell[("bf16-eagle3-k5", "mtbench")]
+    assert k5_mt["loads"] == [1, 128]
+    assert k5_mt["two_endpoint_interpolation"] is True
+    assert "two-endpoint log interpolation between 1 and 128" in k5_mt["label"]
+
+    k3_mt = by_cell[("bf16-eagle3-k3", "mtbench")]
+    assert k3_mt["two_endpoint_interpolation"] is False
+    assert "two-endpoint" not in k3_mt["label"]
+
+    tables = (A100 / "report" / "tables.md").read_text(encoding="utf-8")
+    assert "| bf16-eagle3-k1 | spider | 128 | 124.2 | 926 | 1.02 | 0.9959 (0.9915 to 0.9997) |" in tables
+    assert "not every cell was measured at all of them" in tables
+    assert "output-token throughput speedup (not paired per-request latency)" in tables
+    assert "bf16-eagle3-k1 on spider at load 128: 0.9959 (0.9915 to 0.9997)" in tables
+    assert "bf16-eagle3-k3-batchinv on spider at load 128: 0.96 (0.95 to 0.98)" in tables
+    assert "about 48 in flight (two-endpoint log interpolation between 1 and 128)" in tables
