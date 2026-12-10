@@ -144,7 +144,7 @@ If time is left, the run also does these extras:
 
 The [LK losses paper](https://arxiv.org/abs/2602.23881) (Samarin et al., ICML 2026) trains drafters to raise the acceptance rate directly, instead of the KL divergence. It reports acceptance length for EAGLE-3, MEDUSA, MLP speculators and MTP heads, and its speed numbers are for one request at a time. A serving system never runs one request at a time. So I wanted the next number: how much of a given acceptance length is left as throughput when the GPU is shared.
 
-Qwen3-8B fits one 40 GB or 80 GB datacenter GPU with room for a large KV cache (`70,176` to `183,584` tokens across all setups on an A100-SXM4-40GB), has a draft model with the same tokenizer, and has a public EAGLE-3 head that is not gated. Its FP8 copy comes from the same team. Llama 3.1 would allow the LK head, but it needs a licence click, so it is optional.
+Qwen3-8B fits one 40 GB or 80 GB datacenter GPU with room for a large KV cache (`70,176` to `183,584` tokens across all setups on an A100-SXM4-40GB), has a draft model with the same tokenizer, and has a public EAGLE-3 head that is not gated. Its FP8 copy comes from the same team. Llama 3.1 would allow the LK head, but it needs a license click, so it is optional.
 
 ## Limits
 
@@ -169,7 +169,7 @@ bash run/dry_run.sh
 
 GitHub Actions runs the tests, a shell check and the dry run on every push. A second workflow, started by hand, runs the pinned vLLM on a CPU with Qwen3-0.6B to check the flags, the streamed token ids, the counters and the logprob answer against the real server.
 
-On the GPU machine (Ubuntu 24.04 with NVIDIA driver 580 or newer, one H100), from a PC with Git Bash:
+On the GPU machine (Ubuntu 24.04 with NVIDIA driver 580 or newer, e.g. one NVIDIA A100 or H100), from a PC with Git Bash:
 
 ```
 bash run/push.sh <user> <ip>      # copies the code, then runs setup.sh and run_all.sh in tmux
@@ -206,14 +206,14 @@ bash run/collect.sh <user> <ip>   # copies the results home
 
 [`results/rx6950xt/`](results/rx6950xt/README.md) holds separate llama.cpp measurements on an AMD Radeon RX 6950 XT. One is a ROCm SmolLM2 run (360M target, 135M draft, draft length 4): `284.79` timed decode tokens/s across `4` forced `64`-token completions (`252` timed decode tokens in `884.876` ms under llama.cpp's `predicted_n - 1` decode timing convention; [`results/rx6950xt/replay.py`](results/rx6950xt/replay.py) replays the same `/completion` request parameters). [`results/rx6950xt/qwen3-vulkan-b13072.json`](results/rx6950xt/qwen3-vulkan-b13072.json) is llama.cpp Vulkan build b13072 on `Vulkan0` (the RX 6950 XT): Qwen3-8B Q4_K_M alone at 97.72 tokens/s, and the same target with Qwen3-0.6B Q4_K_M as a draft of length 3 at 101.41 tokens/s. [`results/rx6950xt/qwen3-rocm.json`](results/rx6950xt/qwen3-rocm.json) is llama.cpp ROCm build 12966 on `ROCm1` (the RX 6950 XT): Qwen3-8B Q4_K_M alone at 94.88 tokens/s, and the same target with Qwen3-0.6B Q4_K_M as a draft of length 3 at 143.34 tokens/s. None of these is a vLLM 0.33.0 run, and none is the A100 result in `results/a100/`.
 
-## Sources and licences
+## Sources and licenses
 
-- Code in this repository: MIT, see `LICENSE`.
+- Code in this repository: Apache-2.0, see `LICENSE`.
 - Qwen3-8B, Qwen3-8B-FP8 and Qwen3-0.6B by the Qwen team, Apache-2.0, not gated.
 - RedHatAI/Qwen3-8B-speculator.eagle3 by Red Hat, Apache-2.0, not gated.
 - Spider by Yu et al., 2018 (<https://arxiv.org/abs/1809.08887>), CC BY-SA 4.0. Downloaded from [`xlangai/spider`](https://huggingface.co/datasets/xlangai/spider), revision `6232cc3f`, file `data/spider.zip`.
 - MT-Bench questions by Zheng et al., 2023 (<https://arxiv.org/abs/2306.05685>), from [lm-sys/FastChat](https://github.com/lm-sys/FastChat), commit `587d5cfa`, Apache-2.0.
-- Optional: Llama-3.1-8B-Instruct by Meta, Llama 3.1 Community License, gated. nebius/EAGLE3-Llama-3.1-8B-Instruct, CC BY 4.0 and the Llama 3.1 licence. yuhuili/EAGLE3-LLaMA3.1-Instruct-8B, Apache-2.0.
+- Optional: Llama-3.1-8B-Instruct by Meta, Llama 3.1 Community License, gated. nebius/EAGLE3-Llama-3.1-8B-Instruct, CC BY 4.0 and the Llama 3.1 license. yuhuili/EAGLE3-LLaMA3.1-Instruct-8B, Apache-2.0.
 - vLLM, Apache-2.0.
 
 This repository contains no data and no model files. Result files hold the answers of the model, not the questions.
